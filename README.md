@@ -42,22 +42,6 @@ A filter matches as a whole word anywhere in a message. Use `*` for partial matc
 - `/zombies` counts deleted accounts, `/zombies clean` removes them. It scans the 2000 most recent members, so very large groups need a few runs.
 - `/settitle` and `/setdescription` change the group info.
 
-## Layout
-
-```
-src/
-  cmd/     commands, one file per group
-  guard/   message filters: gmute, quiet, locks, words, flood, replies
-  menu/    help and settings buttons
-  conn/    group connections for private chat
-  core/    caches, limiters, roles, helpers
-  store/   storage trait with MongoDB and Postgres backends
-  model/   settings and message types
-  rich/    placeholders and sending
-  event/   joins, welcome, captcha, raid
-  sched/   repeats, night mode, captcha timeouts
-```
-
 ## Things to know
 
 - Supergroups only. Basic groups get a notice asking to upgrade.
