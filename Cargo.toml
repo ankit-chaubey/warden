@@ -31,10 +31,11 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 futures = "0.3"
 
 [profile.release]
-lto = "thin"
-codegen-units = 4
+opt-level = 3
+lto = "fat"
+codegen-units = 1
 strip = true
-panic = "unwind"
+panic = "abort"
 
 [profile.dev]
 opt-level = 1
