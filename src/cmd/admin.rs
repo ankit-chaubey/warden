@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use ferogram::tl;
@@ -113,6 +113,7 @@ pub async fn promote(c: &Ctx<'_>, rest: &str) -> Res<()> {
         })
         .await?;
     c.app.roles.forget(c.chat, id);
+    c.audit(id, "promote", "", 0).await;
     c.say(format!("{} promoted.", tg::mention(id, "User"))).await?;
     Ok(())
 }
@@ -122,6 +123,7 @@ pub async fn demote(c: &Ctx<'_>, rest: &str) -> Res<()> {
     let (id, _) = find(c, rest).await?;
     c.app.cl.set_admin(c.peer.clone(), id, |b| b).await?;
     c.app.roles.forget(c.chat, id);
+    c.audit(id, "demote", "", 0).await;
     c.say(format!("{} demoted.", tg::mention(id, "User"))).await?;
     Ok(())
 }

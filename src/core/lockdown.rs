@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use ferogram::tl;
@@ -62,32 +62,7 @@ mod tests {
     use super::*;
 
     fn base() -> tl::types::ChatBannedRights {
-        tl::types::ChatBannedRights {
-            view_messages: false,
-            send_messages: false,
-            send_media: false,
-            send_stickers: false,
-            send_gifs: false,
-            send_games: false,
-            send_inline: false,
-            embed_links: false,
-            send_polls: false,
-            change_info: false,
-            invite_users: false,
-            pin_messages: false,
-            manage_topics: false,
-            send_photos: false,
-            send_videos: false,
-            send_roundvideos: false,
-            send_audios: false,
-            send_voices: false,
-            send_docs: false,
-            send_plain: false,
-            edit_rank: false,
-            send_reactions: false,
-            manage_linked_peers: false,
-            until_date: 0,
-        }
+        tg::banned(false)
     }
 
     #[test]

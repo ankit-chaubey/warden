@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::gate::{owner, sudo};
@@ -7,6 +7,7 @@ use crate::app::now;
 use crate::core::{tg, who};
 use crate::ctx::Ctx;
 use crate::error::Res;
+use crate::store::Set;
 
 async fn tag(c: &Ctx<'_>, id: i64) -> String {
     tg::mention(id, &who::lookup(&c.app.cl, id).await.first)
@@ -17,7 +18,7 @@ pub async fn gmute(c: &Ctx<'_>, rest: &str) -> Res<()> {
     let (id, _) = find(c, rest).await?;
     protect(c, id).await?;
     if c.app.gm.add(id) {
-        c.app.db.put(&c.app.db.gmutes, id, c.uid, now()).await?;
+        c.app.db.put(Set::Gmute, id, c.uid, now()).await?;
     }
     c.say(format!("{} is muted everywhere I can act.", tag(c, id).await)).await?;
     Ok(())
@@ -27,7 +28,7 @@ pub async fn ungmute(c: &Ctx<'_>, rest: &str) -> Res<()> {
     sudo(c)?;
     let (id, _) = find(c, rest).await?;
     c.app.gm.remove(id);
-    c.app.db.del(&c.app.db.gmutes, id).await?;
+    c.app.db.del(Set::Gmute, id).await?;
     c.app.cl.restrict(c.peer.clone(), id, |b| b).await.ok();
     c.say(format!("{} is free again.", tag(c, id).await)).await?;
     Ok(())
@@ -49,7 +50,7 @@ pub async fn add(c: &Ctx<'_>, rest: &str) -> Res<()> {
     owner(c)?;
     let (id, _) = find(c, rest).await?;
     if c.app.roles.add_sudo(id) {
-        c.app.db.put(&c.app.db.sudos, id, c.uid, now()).await?;
+        c.app.db.put(Set::Sudo, id, c.uid, now()).await?;
     }
     c.say(format!("{} is sudo now.", tag(c, id).await)).await?;
     Ok(())
@@ -59,7 +60,7 @@ pub async fn rm(c: &Ctx<'_>, rest: &str) -> Res<()> {
     owner(c)?;
     let (id, _) = find(c, rest).await?;
     c.app.roles.rm_sudo(id);
-    c.app.db.del(&c.app.db.sudos, id).await?;
+    c.app.db.del(Set::Sudo, id).await?;
     c.say(format!("{} is no longer sudo.", tag(c, id).await)).await?;
     Ok(())
 }

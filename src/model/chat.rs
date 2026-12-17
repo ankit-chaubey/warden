@@ -1,11 +1,11 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use serde::{Deserialize, Serialize};
 
 use super::quiet::Quiet;
 use super::rich::Rich;
-use super::safety::{Captcha, Raid, WarnCfg};
+use super::safety::{Captcha, Raid, Spam, WarnCfg};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Welcome {
@@ -76,6 +76,14 @@ pub struct Chat {
     pub warn: WarnCfg,
     #[serde(default)]
     pub raid: Raid,
+    #[serde(default)]
+    pub goodbye: Welcome,
+    #[serde(default)]
+    pub disabled: Vec<String>,
+    #[serde(default)]
+    pub spam: Spam,
+    #[serde(default)]
+    pub log: i64,
 }
 
 impl Chat {

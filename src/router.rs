@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::sync::Arc;
@@ -63,6 +63,9 @@ async fn message(app: &Arc<App>, m: &IncomingMessage) -> Res<()> {
 async fn command(c: &mut Ctx<'_>, dm: bool) -> Res<()> {
     let Some(text) = c.msg.text() else { return Ok(()) };
     let Some(cmd) = args::parse(text, &c.app.name) else { return Ok(()) };
+    if !dm && c.cfg.disabled.contains(&cmd.name) && !c.exempt().await {
+        return Ok(());
+    }
     if !c.app.roles.is_sudo(c.uid) {
         match c.app.lim.check(c.uid) {
             Verdict::Ok => {}

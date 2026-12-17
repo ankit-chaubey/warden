@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::time::Duration;
@@ -30,6 +30,7 @@ async fn exec(c: &Ctx<'_>, a: i32, b: i32) -> Res<()> {
             tokio::time::sleep(Duration::from_millis(150)).await;
         }
     }
+    c.audit(0, "purge", &format!("{gone} messages"), 0).await;
     let note = c.note(format!("Purged {gone} messages.")).await?;
     c.later(note, 5);
     Ok(())

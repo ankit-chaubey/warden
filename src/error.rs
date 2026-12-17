@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use ferogram::InvocationError;
@@ -7,8 +7,8 @@ use ferogram::InvocationError;
 pub enum Error {
     #[error("{0}")]
     Tg(#[from] InvocationError),
-    #[error("{0}")]
-    Db(#[from] mongodb::error::Error),
+    #[error("storage: {0}")]
+    Db(String),
     #[error("{0}")]
     User(String),
 }
@@ -18,6 +18,16 @@ pub type Res<T> = Result<T, Error>;
 pub fn user<T>(s: impl Into<String>) -> Res<T> {
     Err(Error::User(s.into()))
 }
+
+macro_rules! db_err {
+    ($($t:ty),*) => {$(impl From<$t> for Error {
+        fn from(e: $t) -> Self {
+            Error::Db(e.to_string())
+        }
+    })*};
+}
+
+db_err!(mongodb::error::Error, tokio_postgres::Error, deadpool_postgres::PoolError, serde_json::Error);
 
 const KNOWN: [(&str, &str); 10] = [
     ("CHAT_ADMIN_REQUIRED", "I need admin rights with that permission."),

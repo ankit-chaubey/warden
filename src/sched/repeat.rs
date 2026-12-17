@@ -1,13 +1,12 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::sync::Arc;
 use std::time::Duration;
 
 use crate::app::{App, now};
 use crate::core::{meta, tg};
-use crate::db::Repeat;
 use crate::rich::{Vars, deliver};
+use crate::store::Repeat;
 
 const PER_TICK: usize = 20;
 const MAX_FAILS: u8 = 5;
@@ -25,32 +24,28 @@ async fn fire(app: &App, r: &Repeat) -> Result<i32, crate::error::Error> {
     Ok(deliver(&app.cl, &peer, &r.rich, &v, None).await?.id())
 }
 
-pub async fn run(app: Arc<App>) {
-    let mut t = tokio::time::interval(Duration::from_secs(10));
-    t.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-    loop {
-        t.tick().await;
-        for _ in 0..PER_TICK {
-            let r = match app.db.claim(now()).await {
-                Ok(Some(r)) => r,
-                Ok(None) => break,
-                Err(e) => {
-                    tracing::warn!("repeat claim failed: {e}");
-                    break;
-                }
-            };
-            match fire(&app, &r).await {
-                Ok(id) => {
-                    app.db.sent(r.id, id).await.ok();
-                }
-                Err(e) => {
-                    tracing::warn!(chat = r.chat, "repeat send failed: {e}");
-                    if app.db.failed(r.id).await.unwrap_or(0) >= MAX_FAILS {
-                        app.db.rm_repeat(r.chat, r.id).await.ok();
-                    }
+pub async fn tick(app: &App) -> bool {
+    for _ in 0..PER_TICK {
+        let r = match app.db.claim(now()).await {
+            Ok(Some(r)) => r,
+            Ok(None) => return true,
+            Err(e) => {
+                tracing::warn!("repeat claim failed: {e}");
+                return false;
+            }
+        };
+        match fire(app, &r).await {
+            Ok(id) => {
+                app.db.sent(&r.id, id).await.ok();
+            }
+            Err(e) => {
+                tracing::warn!(chat = r.chat, "repeat send failed: {e}");
+                if app.db.failed(&r.id).await.unwrap_or(0) >= MAX_FAILS {
+                    app.db.rm_repeat(r.chat, &r.id).await.ok();
                 }
             }
-            tokio::time::sleep(Duration::from_millis(300)).await;
         }
+        tokio::time::sleep(Duration::from_millis(300)).await;
     }
+    true
 }

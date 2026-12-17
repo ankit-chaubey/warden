@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::gate::need;
@@ -27,6 +27,7 @@ pub async fn warn(c: &Ctx<'_>, rest: &str) -> Res<()> {
     let why = cut(why.trim(), 120);
     let w = &c.cfg.warn;
     let count = c.app.db.warn_add(c.chat, id, &why).await?;
+    c.audit(id, "warn", &why, 0).await;
     let name = tag(c, id).await;
     if !tripped(count, w.limit) {
         let why = if why.is_empty() { String::new() } else { format!("\nReason: {}", esc(&why)) };
@@ -35,6 +36,7 @@ pub async fn warn(c: &Ctx<'_>, rest: &str) -> Res<()> {
     }
     act::apply(c.app, c.chat, id, w.act, w.secs).await?;
     c.app.db.warn_reset(c.chat, id).await?;
+    c.audit(id, w.act.name(), "warn limit", w.secs).await;
     let span = if w.secs > 0 && w.act != Act::Kick { format!(" for {}", dur::fmt(w.secs)) } else { String::new() };
     c.say(format!("{name} reached {} warnings: {}{span}.", w.limit, w.act.name())).await?;
     Ok(())

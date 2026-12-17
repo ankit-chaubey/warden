@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::core::roles::Need;
@@ -6,14 +6,14 @@ use crate::model::Chat;
 use crate::model::Kind;
 use crate::model::kind::mask;
 use crate::model::quiet::Mode;
-use crate::model::safety::Act;
+use crate::model::safety::{Act, SpamAct};
 
 pub const UNKNOWN: &str = "Unknown action.";
 
 pub fn need(page: &str) -> Need {
     match page {
         "lock" => Need::Del,
-        "flood" | "cap" | "raid" | "warn" => Need::Ban,
+        "flood" | "cap" | "raid" | "warn" | "spam" => Need::Ban,
         "join" => Need::Invite,
         _ => Need::Info,
     }
@@ -89,6 +89,19 @@ pub fn apply(c: &mut Chat, p: &[&str], now: i64) -> Result<(), &'static str> {
         }
         ("night", "off") => c.quiet.win = None,
         ("join", "tog") => c.approve = !c.approve,
+        ("spam", "repeat") => c.spam.repeat = !c.spam.repeat,
+        ("spam", "fwd") => c.spam.fwd = !c.spam.fwd,
+        ("spam", "emoji") => c.spam.emoji = num(args.first(), &[0u8, 5, 10, 20]).ok_or(UNKNOWN)?,
+        ("spam", "mentions") => c.spam.mentions = num(args.first(), &[0u8, 3, 5, 10]).ok_or(UNKNOWN)?,
+        ("spam", "act") => {
+            c.spam.act = match *args.first().ok_or(UNKNOWN)? {
+                "delete" => SpamAct::Delete,
+                "warn" => SpamAct::Warn,
+                "mute" => SpamAct::Mute,
+                "ban" => SpamAct::Ban,
+                _ => return Err(UNKNOWN),
+            }
+        }
         _ => return Err(UNKNOWN),
     }
     Ok(())
@@ -156,6 +169,20 @@ mod tests {
         assert_eq!(c.quiet.until, 4600);
         run(&mut c, "night:sil:0").unwrap();
         assert_eq!(c.quiet.until, 0);
+    }
+
+    #[test]
+    fn spam_toggles_and_presets() {
+        let mut c = Chat::named(1);
+        run(&mut c, "spam:repeat").unwrap();
+        run(&mut c, "spam:emoji:10").unwrap();
+        run(&mut c, "spam:mentions:5").unwrap();
+        run(&mut c, "spam:act:warn").unwrap();
+        assert!(c.spam.repeat && c.spam.any());
+        assert_eq!((c.spam.emoji, c.spam.mentions, c.spam.act), (10, 5, SpamAct::Warn));
+        assert!(run(&mut c, "spam:emoji:7").is_err());
+        assert!(run(&mut c, "spam:act:nuke").is_err());
+        assert_eq!(need("spam"), Need::Ban);
     }
 
     #[test]

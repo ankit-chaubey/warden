@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![recursion_limit = "512"]
@@ -8,14 +8,15 @@ mod config;
 mod conn;
 mod core;
 mod ctx;
-mod db;
 mod error;
 mod event;
 mod guard;
+mod health;
 mod menu;
 mod model;
 mod rich;
 mod router;
+mod store;
 mod sched;
 mod util;
 
@@ -33,15 +34,15 @@ const WORKERS: usize = 128;
 const HANDLER_LIMIT: Duration = Duration::from_secs(45);
 
 async fn build(cfg: config::Config) -> anyhow::Result<(Arc<App>, ferogram::ShutdownToken)> {
-    let db = db::Db::connect(&cfg.mongo, &cfg.db).await.context("mongodb")?;
+    let db = store::connect(&cfg).await.context("storage")?;
     let chats = core::cache::Chats::load(db.clone()).await?;
     let roles = core::roles::Roles::new(cfg.owner);
-    roles.fill(db.ids(&db.sudos).await?);
+    roles.fill(db.ids(store::Set::Sudo).await?);
     let gm = core::gmute::Gmute::default();
-    gm.fill(db.ids(&db.gmutes).await?);
+    gm.fill(db.ids(store::Set::Gmute).await?);
     let lim = core::limiter::Limiter::default();
-    for i in db.load_ignored(now()).await? {
-        lim.restore(i.id, (i.until - now()).max(1) as u64);
+    for (id, until) in db.load_ignored(now()).await? {
+        lim.restore(id, (until - now()).max(1) as u64);
     }
     let session = SqliteBackend::open(&cfg.session).context("session")?;
     let (cl, token) = Client::builder()
@@ -73,8 +74,12 @@ async fn build(cfg: config::Config) -> anyhow::Result<(Arc<App>, ferogram::Shutd
         flood: Default::default(),
         marks: Default::default(),
         cool: Default::default(),
+        wake: tokio::sync::Notify::new(),
         fx_user: core::burst::Burst::new(4.0, 0.5),
         fx_chat: core::burst::Burst::new(8.0, 1.0),
+        fx_log: core::burst::Burst::new(10.0, 1.0),
+        dup: Default::default(),
+        fwd: Default::default(),
         raid: Default::default(),
         admins: Default::default(),
         stats: Stats::default(),
@@ -87,6 +92,9 @@ async fn async_main() -> anyhow::Result<()> {
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt().with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into())).init();
     let (app, token) = build(config::Config::load()?).await?;
+    if let Some(port) = app.cfg.port {
+        tokio::spawn(health::serve(port));
+    }
     sched::start(&app);
     let gate = Arc::new(Semaphore::new(WORKERS));
     let mut updates = app.cl.stream_updates();

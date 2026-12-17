@@ -1,14 +1,12 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
-
-use mongodb::bson::oid::ObjectId;
 
 use super::body::read;
 use super::gate::need;
 use crate::app::now;
 use crate::core::roles::Need;
 use crate::ctx::Ctx;
-use crate::db::Repeat;
+use crate::store::Repeat;
 use crate::error::{Res, user};
 use crate::util::args::head;
 use crate::util::dur;
@@ -17,9 +15,8 @@ use crate::util::text::{cut, esc};
 const MAX: u64 = 5;
 const MIN_SECS: i64 = 300;
 
-pub fn short(id: &ObjectId) -> String {
-    let h = id.to_hex();
-    h[h.len() - 6..].to_string()
+pub fn short(id: &str) -> String {
+    id[id.len().saturating_sub(6)..].to_string()
 }
 
 pub async fn add(c: &Ctx<'_>, rest: &str) -> Res<()> {
@@ -34,8 +31,9 @@ pub async fn add(c: &Ctx<'_>, rest: &str) -> Res<()> {
         return user(format!("At most {MAX} repeating messages per group."));
     }
     let rich = read(c, tail, skip).await?;
-    let r = Repeat { id: ObjectId::new(), chat: c.chat, every, next: now() + every, rich, wipe, last: 0, fails: 0, by: c.uid };
+    let r = Repeat { id: Repeat::new_id(), chat: c.chat, every, next: now() + every, rich, wipe, last: 0, fails: 0, by: c.uid };
     c.app.db.add_repeat(&r).await?;
+    c.app.wake.notify_one();
     c.say(format!("Repeating every {}. Id <code>{}</code>.", dur::fmt(every), short(&r.id))).await?;
     Ok(())
 }
@@ -65,7 +63,7 @@ pub async fn remove(c: &Ctx<'_>, rest: &str) -> Res<()> {
     let hits: Vec<&Repeat> = all.iter().filter(|r| short(&r.id).ends_with(&key)).collect();
     match hits.as_slice() {
         [r] => {
-            c.app.db.rm_repeat(c.chat, r.id).await?;
+            c.app.db.rm_repeat(c.chat, &r.id).await?;
             c.say("Removed.").await?;
             Ok(())
         }
@@ -80,7 +78,7 @@ mod tests {
 
     #[test]
     fn short_is_six_hex() {
-        let s = short(&ObjectId::new());
+        let s = short(&Repeat::new_id());
         assert_eq!(s.len(), 6);
         assert!(s.chars().all(|c| c.is_ascii_hexdigit()));
     }

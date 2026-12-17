@@ -1,11 +1,11 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use serde::{Deserialize, Serialize};
 
 use super::chat::{Chat, Flood, Links, Reply, Welcome};
 use super::quiet::{Mode, Win};
-use super::safety::{Captcha, Raid, WarnCfg};
+use super::safety::{Captcha, Raid, Spam, WarnCfg};
 
 const VERSION: u8 = 1;
 const MAX_WORDS: usize = 300;
@@ -31,6 +31,12 @@ pub struct Portable {
     pub warn: WarnCfg,
     #[serde(default)]
     pub raid: Raid,
+    #[serde(default)]
+    pub goodbye: Welcome,
+    #[serde(default)]
+    pub disabled: Vec<String>,
+    #[serde(default)]
+    pub spam: Spam,
 }
 
 impl Chat {
@@ -49,6 +55,9 @@ impl Chat {
             captcha: self.captcha.clone(),
             warn: self.warn.clone(),
             raid: Raid { until: 0, ..self.raid.clone() },
+            goodbye: self.goodbye.clone(),
+            disabled: self.disabled.clone(),
+            spam: self.spam.clone(),
         }
     }
 
@@ -77,6 +86,12 @@ impl Chat {
         if p.raid.limit < 2 || p.raid.secs == 0 || !(60..=86_400).contains(&p.raid.hold) || p.raid.act == super::safety::Act::Mute {
             return Err("export has invalid raid values");
         }
+        if p.disabled.len() > 50 || p.spam.emoji > 50 || p.spam.mentions > 30 || p.spam.secs < 0 || p.goodbye.rich.as_ref().is_some_and(|r| !r.valid()) {
+            return Err("export has invalid spam, goodbye or disabled values");
+        }
+        self.goodbye = p.goodbye;
+        self.disabled = p.disabled;
+        self.spam = p.spam;
         self.captcha = p.captcha;
         self.warn = p.warn;
         self.raid = Raid { until: self.raid.until, ..p.raid };

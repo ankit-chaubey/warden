@@ -1,7 +1,8 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod captcha;
+mod due;
 pub mod quiet;
 mod repeat;
 
@@ -12,8 +13,7 @@ use crate::app::App;
 
 pub fn start(app: &Arc<App>) {
     tokio::spawn(quiet::run(app.clone()));
-    tokio::spawn(repeat::run(app.clone()));
-    tokio::spawn(captcha::run(app.clone()));
+    tokio::spawn(due::run(app.clone()));
     let a = app.clone();
     tokio::spawn(async move {
         let mut t = tokio::time::interval(Duration::from_secs(60));

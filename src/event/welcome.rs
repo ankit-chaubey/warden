@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::time::Duration;
@@ -12,10 +12,11 @@ use crate::ctx::Ctx;
 use crate::error::Res;
 use crate::rich::{Vars, deliver};
 
-pub async fn greet(app: &App, chat: i64, uid: i64) -> Res<()> {
+async fn post(app: &App, chat: i64, uid: i64, leaving: bool) -> Res<()> {
     let cfg = app.chats.get(chat);
-    let Some(rich) = cfg.welcome.rich.as_ref().filter(|_| cfg.welcome.on) else { return Ok(()) };
-    if !app.cool.ready(chat, &format!("w{uid}"), 30) {
+    let msg = if leaving { &cfg.goodbye } else { &cfg.welcome };
+    let Some(rich) = msg.rich.as_ref().filter(|_| msg.on) else { return Ok(()) };
+    if !app.cool.ready(chat, &format!("{}{uid}", if leaving { "g" } else { "w" }), 30) {
         return Ok(());
     }
     let w = who::lookup(&app.cl, uid).await;
@@ -27,15 +28,23 @@ pub async fn greet(app: &App, chat: i64, uid: i64) -> Res<()> {
     let link = cfg.public_link();
     let v = Vars { first: &w.first, last: &w.last, user: w.user.as_deref(), id: uid, group: &cfg.title, link: &link, count: count.map(i64::from) };
     let sent = deliver(&app.cl, &tg::peer(chat), rich, &v, None).await?;
-    if cfg.welcome.wipe > 0 {
+    if msg.wipe > 0 {
         let cl = app.cl.clone();
-        let secs = cfg.welcome.wipe as u64;
+        let secs = msg.wipe as u64;
         tokio::spawn(async move {
             tokio::time::sleep(Duration::from_secs(secs)).await;
             sent.delete_with(&cl).await.ok();
         });
     }
     Ok(())
+}
+
+pub async fn greet(app: &App, chat: i64, uid: i64) -> Res<()> {
+    post(app, chat, uid, false).await
+}
+
+pub async fn farewell(app: &App, chat: i64, uid: i64) -> Res<()> {
+    post(app, chat, uid, true).await
 }
 
 pub async fn on_action(c: &Ctx<'_>) -> Res<bool> {
@@ -49,6 +58,10 @@ pub async fn on_action(c: &Ctx<'_>) -> Res<bool> {
         }
         Some(A::ChatJoinedByLink(_) | A::ChatJoinedByRequest) => {
             arrive(c.app, c.chat, c.uid, c.uid).await?;
+            Ok(true)
+        }
+        Some(A::ChatDeleteUser(a)) => {
+            farewell(c.app, c.chat, a.user_id).await?;
             Ok(true)
         }
         Some(_) => Ok(true),

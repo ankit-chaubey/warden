@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use serde::{Deserialize, Serialize};
@@ -79,6 +79,63 @@ impl Default for Raid {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub enum SpamAct {
+    #[default]
+    Delete,
+    Warn,
+    Mute,
+    Ban,
+}
+
+impl SpamAct {
+    pub fn parse(t: &[&str]) -> Option<(SpamAct, i64)> {
+        let act = match t.first()?.to_lowercase().as_str() {
+            "delete" => return t.get(1).is_none().then_some((SpamAct::Delete, 0)),
+            "warn" => return t.get(1).is_none().then_some((SpamAct::Warn, 0)),
+            "mute" => SpamAct::Mute,
+            "ban" => SpamAct::Ban,
+            _ => return None,
+        };
+        match t.get(1) {
+            None => Some((act, 0)),
+            Some(d) => crate::util::dur::parse(d).filter(|s| *s >= 30).map(|s| (act, s)),
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            SpamAct::Delete => "delete",
+            SpamAct::Warn => "warn",
+            SpamAct::Mute => "mute",
+            SpamAct::Ban => "ban",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Spam {
+    pub repeat: bool,
+    pub emoji: u8,
+    pub mentions: u8,
+    pub fwd: bool,
+    pub act: SpamAct,
+    pub secs: i64,
+}
+
+impl Default for Spam {
+    fn default() -> Self {
+        Spam { repeat: false, emoji: 0, mentions: 0, fwd: false, act: SpamAct::Delete, secs: 3600 }
+    }
+}
+
+impl Spam {
+    pub fn any(&self) -> bool {
+        self.repeat || self.emoji > 0 || self.mentions > 0 || self.fwd
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -90,6 +147,23 @@ mod tests {
         assert_eq!(Act::parse(&["mute", "5s"]), None);
         assert_eq!(Act::parse(&["fly"]), None);
         assert_eq!(Act::parse(&[]), None);
+    }
+
+    #[test]
+    fn parses_spam_actions() {
+        assert_eq!(SpamAct::parse(&["delete"]), Some((SpamAct::Delete, 0)));
+        assert_eq!(SpamAct::parse(&["warn"]), Some((SpamAct::Warn, 0)));
+        assert_eq!(SpamAct::parse(&["mute", "1h"]), Some((SpamAct::Mute, 3600)));
+        assert_eq!(SpamAct::parse(&["ban"]), Some((SpamAct::Ban, 0)));
+        assert_eq!(SpamAct::parse(&["warn", "1h"]), None);
+        assert_eq!(SpamAct::parse(&["mute", "5s"]), None);
+        assert_eq!(SpamAct::parse(&["x"]), None);
+    }
+
+    #[test]
+    fn spam_any_flag() {
+        assert!(!Spam::default().any());
+        assert!(Spam { emoji: 5, ..Default::default() }.any());
     }
 
     #[test]

@@ -1,7 +1,7 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-mod find;
+pub mod find;
 pub mod view;
 
 use ferogram::tl;
@@ -18,14 +18,14 @@ use crate::model::link::Link;
 use crate::util::text::{cut, esc};
 use find::Target;
 
-const SETTINGS: [&str; 27] = [
-    "setwelcome", "welcome", "resetwelcome", "wipewelcome", "setlink", "filter", "stop", "remove", "filters", "blacklist", "unblacklist", "blacklists", "lock", "unlock", "locks", "allow",
-    "disallow", "antiflood", "night", "silence", "repeat", "repeats", "unrepeat", "export", "import", "joinlink", "autoapprove",
+const SETTINGS: &[&str] = &[
+    "setwelcome", "welcome", "resetwelcome", "wipewelcome", "setlink", "filter", "stop", "remove", "filters", "blacklist", "unblacklist", "blacklists", "lock", "unlock", "locks",
+    "allow", "disallow", "antiflood", "night", "silence", "repeat", "repeats", "unrepeat", "export", "import", "joinlink", "autoapprove", "captcha", "raid", "warnlimit",
+    "warnaction", "setlog", "unsetlog", "log", "setgoodbye", "goodbye", "resetgoodbye", "disable", "enable", "disabled", "spam", "settitle", "setdescription",
 ];
-const EXTRA: [&str; 3] = ["captcha", "raid", "warnlimit"];
 
 fn is_setting(n: &str) -> bool {
-    SETTINGS.contains(&n) || EXTRA.contains(&n) || n == "warnaction"
+    SETTINGS.contains(&n)
 }
 
 pub async fn connect_key(app: &App, uid: i64, key: i64) -> Res<String> {

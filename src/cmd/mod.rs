@@ -1,9 +1,16 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod ban;
 mod admin;
+mod about;
 mod anti;
+mod disable;
+mod goodbye;
+mod history;
+mod logchan;
+mod spam;
+mod zombies;
 mod captcha;
 mod body;
 pub mod gate;
@@ -95,6 +102,20 @@ pub async fn run(c: &Ctx<'_>, name: &str, rest: &str) -> Res<()> {
         "captcha" => captcha::captcha(c, rest).await,
         "raid" => raid::raid(c, rest).await,
         "report" => report::report(c, rest).await,
+        "setlog" => logchan::set(c, rest).await,
+        "unsetlog" => logchan::unset(c).await,
+        "log" => logchan::show(c).await,
+        "history" => history::history(c, rest).await,
+        "setgoodbye" => goodbye::set(c, rest).await,
+        "goodbye" => goodbye::show(c, rest).await,
+        "resetgoodbye" => goodbye::reset(c).await,
+        "disable" => disable::disable(c, rest).await,
+        "enable" => disable::enable(c, rest).await,
+        "disabled" => disable::list(c).await,
+        "spam" => spam::spam(c, rest).await,
+        "zombies" => zombies::zombies(c, rest).await,
+        "settitle" => about::title(c, rest).await,
+        "setdescription" => about::description(c, rest).await,
         _ => Ok(()),
     }
 }

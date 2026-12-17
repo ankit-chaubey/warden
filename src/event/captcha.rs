@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use ferogram::keyboard::{Button, InlineKeyboard};
@@ -8,7 +8,7 @@ use ferogram::{InputMessage, tl};
 use super::welcome::greet;
 use crate::app::{App, now};
 use crate::core::{quiz, tg, who};
-use crate::db::Pending;
+use crate::store::Pending;
 use crate::error::Res;
 
 async fn drop_msg(app: &App, chat: i64, id: i32) {
@@ -36,6 +36,7 @@ pub async fn challenge(app: &App, chat: i64, uid: i64) -> Res<bool> {
     let kb = InlineKeyboard::new().row(row).into_markup();
     let sent = app.cl.send_message(peer, InputMessage::html(&text).reply_markup(kb)).await?;
     app.db.pend_put(&Pending::new(chat, uid, sent.id(), ans, now() + cfg.captcha.secs)).await?;
+    app.wake.notify_one();
     Ok(true)
 }
 
@@ -75,6 +76,7 @@ pub async fn press(app: &App, q: &CallbackQuery) -> Res<()> {
 
 pub async fn expire(app: &App, p: Pending) {
     drop_msg(app, p.chat, p.msg).await;
+    crate::core::act::hush(app, p.chat, p.uid);
     if let Err(e) = app.cl.kick(tg::peer(p.chat), p.uid, false).await {
         tracing::debug!(chat = p.chat, user = p.uid, "captcha kick failed: {e}");
     }

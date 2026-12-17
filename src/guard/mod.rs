@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod flood;
@@ -7,6 +7,7 @@ mod kind;
 mod locks;
 mod quiet;
 mod reply;
+mod spam;
 pub mod url;
 mod words;
 
@@ -17,7 +18,7 @@ pub async fn run(c: &Ctx<'_>) -> Res<bool> {
     if gmute::check(c).await? || quiet::check(c).await? {
         return Ok(true);
     }
-    if locks::check(c).await? || words::check(c).await? || flood::check(c).await? {
+    if locks::check(c).await? || words::check(c).await? || spam::check(c).await? || flood::check(c).await? {
         return Ok(true);
     }
     reply::check(c).await?;

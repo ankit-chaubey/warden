@@ -1,0 +1,130 @@
+name: release
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  BIN: warden
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      short: ${{ steps.id.outputs.short }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: id
+        run: echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+
+  build:
+    name: ${{ matrix.target }}
+    needs: check
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, tool: cross }
+          - { os: ubuntu-latest, target: aarch64-unknown-linux-musl, tool: cross }
+          - { os: ubuntu-latest, target: armv7-unknown-linux-musleabihf, tool: cross }
+          - { os: ubuntu-latest, target: aarch64-linux-android, tool: cargo, clang: aarch64-linux-android24-clang }
+          - { os: ubuntu-latest, target: armv7-linux-androideabi, tool: cargo, clang: armv7a-linux-androideabi24-clang }
+          - { os: macos-latest, target: x86_64-apple-darwin, tool: cargo }
+          - { os: macos-latest, target: aarch64-apple-darwin, tool: cargo }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, tool: cargo }
+          - { os: windows-latest, target: aarch64-pc-windows-msvc, tool: cargo }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - if: matrix.tool == 'cross'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cross@0.2.5
+      - name: Configure Android toolchain
+        if: matrix.clang
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          CLANG: ${{ matrix.clang }}
+        run: |
+          name="${TARGET//-/_}"
+          bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "CARGO_TARGET_${name^^}_LINKER=$bin/$CLANG" >> "$GITHUB_ENV"
+          echo "CC_$name=$bin/$CLANG" >> "$GITHUB_ENV"
+          echo "AR_$name=$bin/llvm-ar" >> "$GITHUB_ENV"
+      - name: Build
+        run: ${{ matrix.tool }} build --release --locked --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          package="$BIN-$TARGET"
+          mkdir -p "dist/$package"
+          cp README.md LICENSE-MIT.txt LICENSE-APACHE.txt .env.example "dist/$package/"
+          cd dist
+          if [[ "$TARGET" == *windows* ]]; then
+            cp "../target/$TARGET/release/$BIN.exe" "$package/"
+            7z a "$package.zip" "$package"
+          else
+            cp "../target/$TARGET/release/$BIN" "$package/"
+            tar -czf "$package.tar.gz" "$package"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.BIN }}-${{ matrix.target }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [meta, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      SHORT: ${{ needs.meta.outputs.short }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS
+      - name: Release notes
+        run: |
+          sed -e "s/@TAG@/native-${SHORT}/g" -e "s/@SHA@/${SHORT}/g" -e "s#@REPO@#${GITHUB_REPOSITORY}#g" \
+            .github/release-notes.md > notes.md
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: native-${{ needs.meta.outputs.short }}
+          name: Native Binary ${{ needs.meta.outputs.short }}
+          target_commitish: ${{ github.sha }}
+          files: dist/*
+          body_path: notes.md
+          generate_release_notes: true
+          fail_on_unmatched_files: true

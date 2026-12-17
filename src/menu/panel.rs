@@ -1,10 +1,10 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{Row, View, btn};
 use crate::model::kind::list;
 use crate::model::quiet::Mode;
-use crate::model::safety::Act;
+use crate::model::safety::{Act, SpamAct};
 use crate::model::{Chat, Kind};
 use crate::util::dur;
 
@@ -29,7 +29,7 @@ fn secs_label(s: i64) -> String {
 }
 
 pub fn home() -> View {
-    let items = [("Overview", "ov"), ("Welcome", "wel"), ("Locks", "lock"), ("Flood", "flood"), ("Captcha", "cap"), ("Raid", "raid"), ("Warns", "warn"), ("Night", "night"), ("Joins", "join")];
+    let items = [("Overview", "ov"), ("Welcome", "wel"), ("Locks", "lock"), ("Flood", "flood"), ("Captcha", "cap"), ("Raid", "raid"), ("Warns", "warn"), ("Spam", "spam"), ("Night", "night"), ("Joins", "join")];
     let mut rows: Vec<Row> = items.chunks(3).map(|c| c.iter().map(|(n, p)| btn(n, format!("m:s:{p}"))).collect()).collect();
     rows.push(vec![btn("Back", "m:h")]);
     View { text: "<b>Settings</b>\nBrowse and change this group's settings.".into(), rows }
@@ -39,7 +39,7 @@ fn overview(c: &Chat, now: i64) -> View {
     let locks = list(c.locks);
     let night = c.quiet.win.map_or("no window".to_string(), |w| format!("{:02}:{:02} to {:02}:{:02}", w.from / 60, w.from % 60, w.to / 60, w.to % 60));
     let text = format!(
-        "<b>Overview</b>\nWelcome: {}\nCaptcha: {} ({})\nRaid guard: {}{}\nAnti-flood: {} ({}/{}s)\nWarns: {} then {}\nLocks: {}\nBlacklist: {} words, filters: {}\nAllowed domains: {}\nNight: {} ({})\nSilence: {}\nAuto approve joins: {}",
+        "<b>Overview</b>\nWelcome: {}\nCaptcha: {} ({})\nRaid guard: {}{}\nAnti-flood: {} ({}/{}s)\nWarns: {} then {}\nLocks: {}\nBlacklist: {} words, filters: {}\nAllowed domains: {}\nNight: {} ({})\nSilence: {}\nSpam checks: {}, action {}\nGoodbye: {}\nLog channel: {}\nDisabled commands: {}\nAuto approve joins: {}",
         onoff(c.welcome.on),
         onoff(c.captcha.on),
         if c.captcha.math { "math" } else { "button" },
@@ -57,6 +57,11 @@ fn overview(c: &Chat, now: i64) -> View {
         night,
         if c.quiet.mode == Mode::Lock { "lock" } else { "delete" },
         if c.quiet.until > now { "on" } else { "off" },
+        if c.spam.any() { "on" } else { "off" },
+        c.spam.act.name(),
+        onoff(c.goodbye.on),
+        if c.log == 0 { "off" } else { "on" },
+        c.disabled.len(),
         onoff(c.approve),
     );
     View { text, rows: vec![back()] }
@@ -122,6 +127,23 @@ fn night(c: &Chat, now: i64) -> View {
     View { text, rows: vec![mode, silence, vec![btn("Clear window", "s:night:off")], back()] }
 }
 
+fn spam(c: &Chat) -> View {
+    let s = &c.spam;
+    let text = format!(
+        "<b>Anti-spam</b>\nRepeats: {}\nEmoji limit: {}\nMention limit: {}\nForward bursts: {}\nAction: {}",
+        onoff(s.repeat),
+        if s.emoji == 0 { "off".into() } else { s.emoji.to_string() },
+        if s.mentions == 0 { "off".into() } else { s.mentions.to_string() },
+        onoff(s.fwd),
+        s.act.name()
+    );
+    let flags = vec![btn(if s.repeat { "Repeats: on" } else { "Repeats: off" }, "s:spam:repeat"), btn(if s.fwd { "Forwards: on" } else { "Forwards: off" }, "s:spam:fwd")];
+    let emoji = [0u8, 5, 10, 20].iter().map(|n| pick(&if *n == 0 { "Emoji off".to_string() } else { format!("Emoji {n}") }, s.emoji == *n, format!("s:spam:emoji:{n}"))).collect();
+    let ment = [0u8, 3, 5, 10].iter().map(|n| pick(&if *n == 0 { "Tags off".to_string() } else { format!("Tags {n}") }, s.mentions == *n, format!("s:spam:mentions:{n}"))).collect();
+    let acts = [("Delete", SpamAct::Delete, "delete"), ("Warn", SpamAct::Warn, "warn"), ("Mute", SpamAct::Mute, "mute"), ("Ban", SpamAct::Ban, "ban")].iter().map(|(n, a, k)| pick(n, s.act == *a, format!("s:spam:act:{k}"))).collect();
+    View { text, rows: vec![flags, emoji, ment, acts, back()] }
+}
+
 fn join(c: &Chat) -> View {
     let text = format!("<b>Joins</b>\nAuto approve join requests: {}\nCreate a link with /joinlink.", onoff(c.approve));
     View { text, rows: vec![tog(c.approve, "s:join:tog"), back()] }
@@ -136,6 +158,7 @@ pub fn page(name: &str, c: &Chat, now: i64) -> Option<View> {
         "cap" => captcha(c),
         "raid" => raid(c, now),
         "warn" => warn(c),
+        "spam" => spam(c),
         "night" => night(c, now),
         "join" => join(c),
         _ => return None,

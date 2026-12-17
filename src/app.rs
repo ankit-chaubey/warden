@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -11,13 +11,14 @@ use crate::core::admins::Admins;
 use crate::core::burst::Burst;
 use crate::core::cache::Chats;
 use crate::core::cool::Cool;
+use crate::core::dup::Dup;
 use crate::core::flood::Flood;
 use crate::core::gmute::Gmute;
 use crate::core::limiter::Limiter;
 use crate::core::marks::Marks;
 use crate::core::raid::Raid;
 use crate::core::roles::Roles;
-use crate::db::Db;
+use crate::store::Db;
 
 #[derive(Default)]
 pub struct Stats {
@@ -53,8 +54,12 @@ pub struct App {
     pub flood: Flood,
     pub marks: Marks,
     pub cool: Cool,
+    pub wake: tokio::sync::Notify,
     pub fx_user: Burst,
     pub fx_chat: Burst,
+    pub fx_log: Burst,
+    pub dup: Dup,
+    pub fwd: Flood,
     pub raid: Raid,
     pub admins: Admins,
     pub stats: Stats,
@@ -73,6 +78,9 @@ impl App {
         self.cool.sweep();
         self.fx_user.sweep();
         self.fx_chat.sweep();
+        self.fx_log.sweep();
+        self.dup.sweep();
+        self.fwd.sweep();
         self.raid.sweep();
         self.admins.sweep();
         self.roles.sweep();

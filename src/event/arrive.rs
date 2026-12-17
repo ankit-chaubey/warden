@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ankit Chaubey <ankitchaubey.dev@gmail.com>
+// Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use ferogram::InputMessage;
@@ -27,9 +27,11 @@ pub async fn arrive(app: &App, chat: i64, uid: i64, by: i64) -> Res<()> {
     if r.on {
         if let Some(batch) = app.raid.feed(chat, uid, r.limit as usize, r.secs as u64) {
             app.chats.edit(chat, |c| c.raid.until = t + r.hold).await?;
+            let n = batch.len();
             for id in batch {
                 act::apply(app, chat, id, r.act, r.hold).await.ok();
             }
+            crate::core::audit::record(app, chat, 0, 0, "raid", &format!("{n} joins"), r.hold).await;
             let note = format!("Raid protection on for {}. New joins are blocked until then.", dur::fmt(r.hold));
             app.cl.send_message(peer, InputMessage::html(&note)).await.ok();
             return Ok(());
