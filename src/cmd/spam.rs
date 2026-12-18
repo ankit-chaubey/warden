@@ -62,16 +62,22 @@ pub async fn spam(c: &Ctx<'_>, rest: &str) -> Res<()> {
         },
         ["action", rest @ ..] => match SpamAct::parse(rest) {
             Some((a, secs)) => {
-                c.app.chats.edit(c.chat, |x| {
-                    x.spam.act = a;
-                    x.spam.secs = if secs > 0 { secs } else { x.spam.secs };
-                })
-                .await?;
+                c.app
+                    .chats
+                    .edit(c.chat, |x| {
+                        x.spam.act = a;
+                        x.spam.secs = if secs > 0 { secs } else { x.spam.secs };
+                    })
+                    .await?;
                 format!("Spam action: {}.", a.name())
             }
             None => return user("Usage: /spam action delete|warn|mute [time]|ban [time]"),
         },
-        _ => return user("Usage: /spam, /spam repeat on|off, /spam emoji 10|off, /spam mentions 5|off, /spam forward on|off, /spam action delete|warn|mute 1h|ban"),
+        _ => {
+            return user(
+                "Usage: /spam, /spam repeat on|off, /spam emoji 10|off, /spam mentions 5|off, /spam forward on|off, /spam action delete|warn|mute 1h|ban",
+            );
+        }
     };
     c.say(msg).await?;
     Ok(())

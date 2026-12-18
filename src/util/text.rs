@@ -16,16 +16,11 @@ pub fn esc(s: &str) -> String {
 }
 
 pub fn unesc(s: &str) -> String {
-    s.replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&amp;", "&")
+    s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&amp;", "&")
 }
 
 pub fn plain(s: &str) -> String {
-    s.chars()
-        .filter(|c| !matches!(c, '[' | ']' | '(' | ')' | '`' | '*' | '_' | '~' | '\\' | '<' | '>'))
-        .collect()
+    s.chars().filter(|c| !matches!(c, '[' | ']' | '(' | ')' | '`' | '*' | '_' | '~' | '\\' | '<' | '>')).collect()
 }
 
 pub fn cut(s: &str, max: usize) -> String {

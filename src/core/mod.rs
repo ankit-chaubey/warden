@@ -3,17 +3,17 @@
 
 pub mod act;
 pub mod admins;
-pub mod burst;
 pub mod audit;
+pub mod burst;
 pub mod cache;
 pub mod cool;
 pub mod dup;
 pub mod flood;
 pub mod gmute;
-pub mod lockdown;
-pub mod meta;
 pub mod limiter;
+pub mod lockdown;
 pub mod marks;
+pub mod meta;
 pub mod quiz;
 pub mod raid;
 pub mod roles;

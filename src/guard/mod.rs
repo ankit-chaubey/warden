@@ -5,6 +5,7 @@ mod flood;
 mod gmute;
 mod kind;
 mod locks;
+mod notes;
 mod quiet;
 mod reply;
 mod spam;
@@ -22,5 +23,6 @@ pub async fn run(c: &Ctx<'_>) -> Res<bool> {
         return Ok(true);
     }
     reply::check(c).await?;
+    notes::check(c).await?;
     Ok(false)
 }

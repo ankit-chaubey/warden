@@ -86,11 +86,13 @@ pub async fn action(c: &Ctx<'_>, rest: &str) -> Res<()> {
     need(c, Need::Ban).await?;
     let Some((a, secs)) = Act::parse(&words(rest)) else { return user("Usage: /warnaction ban|kick|mute [time]") };
     let secs = if a == Act::Kick { 0 } else { secs };
-    c.app.chats.edit(c.chat, |x| {
-        x.warn.act = a;
-        x.warn.secs = secs;
-    })
-    .await?;
+    c.app
+        .chats
+        .edit(c.chat, |x| {
+            x.warn.act = a;
+            x.warn.secs = secs;
+        })
+        .await?;
     c.say(format!("At the limit I will {}.", a.name())).await?;
     Ok(())
 }

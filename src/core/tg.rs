@@ -29,20 +29,16 @@ pub fn user_peer(id: i64) -> tl::enums::Peer {
 
 pub async fn input_channel(cl: &Client, p: &tl::enums::Peer) -> Res<tl::enums::InputChannel> {
     match cl.resolve_to_input_peer(p).await? {
-        tl::enums::InputPeer::Channel(c) => Ok(tl::enums::InputChannel::InputChannel(tl::types::InputChannel {
-            channel_id: c.channel_id,
-            access_hash: c.access_hash,
-        })),
+        tl::enums::InputPeer::Channel(c) => {
+            Ok(tl::enums::InputChannel::InputChannel(tl::types::InputChannel { channel_id: c.channel_id, access_hash: c.access_hash }))
+        }
         _ => user("This works only in supergroups."),
     }
 }
 
 pub async fn input_user(cl: &Client, id: i64) -> Option<tl::enums::InputUser> {
     match cl.resolve_to_input_peer(&user_peer(id)).await.ok()? {
-        tl::enums::InputPeer::User(u) => Some(tl::enums::InputUser::InputUser(tl::types::InputUser {
-            user_id: u.user_id,
-            access_hash: u.access_hash,
-        })),
+        tl::enums::InputPeer::User(u) => Some(tl::enums::InputUser::InputUser(tl::types::InputUser { user_id: u.user_id, access_hash: u.access_hash })),
         _ => None,
     }
 }
@@ -80,6 +76,10 @@ pub fn banned(view_messages: bool) -> tl::types::ChatBannedRights {
     }
 }
 
+pub fn silence(b: ferogram::participants::BannedRightsBuilder) -> ferogram::participants::BannedRightsBuilder {
+    b.send_messages(true).send_media(true).send_stickers(true).send_gifs(true).send_games(true).send_inline(true).send_polls(true).embed_links(true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -103,15 +103,4 @@ mod tests {
     fn mention_escapes_name() {
         assert_eq!(mention(5, "a<b"), "<a href=\"tg://user?id=5\">a&lt;b</a>");
     }
-}
-
-pub fn silence(b: ferogram::participants::BannedRightsBuilder) -> ferogram::participants::BannedRightsBuilder {
-    b.send_messages(true)
-        .send_media(true)
-        .send_stickers(true)
-        .send_gifs(true)
-        .send_games(true)
-        .send_inline(true)
-        .send_polls(true)
-        .embed_links(true)
 }

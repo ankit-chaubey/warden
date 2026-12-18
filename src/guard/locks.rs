@@ -8,14 +8,12 @@ use crate::error::Res;
 use crate::model::Kind;
 
 pub async fn check(c: &Ctx<'_>) -> Res<bool> {
-    let locks = c.cfg.locks;
+    let locks = c.cfg.locks_for(c.topic());
     if locks == 0 {
         return Ok(false);
     }
     let found = classify(c.msg);
-    let hit = found.kinds.iter().any(|k| {
-        locks & k.bit() != 0 && (*k != Kind::Link || found.urls.iter().any(|u| !allowed(u, &c.cfg.links.allow)))
-    });
+    let hit = found.kinds.iter().any(|k| locks & k.bit() != 0 && (*k != Kind::Link || found.urls.iter().any(|u| !allowed(u, &c.cfg.links.allow))));
     if !hit || c.exempt().await {
         return Ok(false);
     }

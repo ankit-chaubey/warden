@@ -5,6 +5,7 @@ pub mod chat;
 pub mod kind;
 pub mod link;
 pub mod media;
+pub mod parts;
 pub mod port;
 pub mod quiet;
 pub mod rich;

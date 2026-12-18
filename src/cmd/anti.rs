@@ -30,12 +30,14 @@ pub async fn flood(c: &Ctx<'_>, rest: &str) -> Res<()> {
         },
         [l, s] => match (l.parse::<u8>(), s.parse::<u8>()) {
             (Ok(l), Ok(s)) if (2..=30).contains(&l) && (1..=60).contains(&s) => {
-                c.app.chats.edit(c.chat, |x| {
-                    x.flood.limit = l;
-                    x.flood.secs = s;
-                    x.flood.on = true;
-                })
-                .await?;
+                c.app
+                    .chats
+                    .edit(c.chat, |x| {
+                        x.flood.limit = l;
+                        x.flood.secs = s;
+                        x.flood.on = true;
+                    })
+                    .await?;
                 c.say(format!("More than {l} messages in {s}s counts as flooding.")).await?;
             }
             _ => return user("Limit 2 to 30, seconds 1 to 60."),

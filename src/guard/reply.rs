@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::words::hit;
-use crate::core::{tg, who};
 use crate::ctx::Ctx;
 use crate::error::Res;
-use crate::rich::{Vars, deliver};
+use crate::rich::answer;
 
 pub async fn check(c: &Ctx<'_>) -> Res<()> {
     if c.cfg.replies.is_empty() {
@@ -17,9 +16,5 @@ pub async fn check(c: &Ctx<'_>) -> Res<()> {
     if !c.app.fx_user.take(c.uid) || !c.app.fx_chat.take(c.chat) {
         return Ok(());
     }
-    let w = who::lookup(&c.app.cl, c.uid).await;
-    let link = c.cfg.public_link();
-    let v = Vars { first: &w.first, last: &w.last, user: w.user.as_deref(), id: c.uid, group: &c.cfg.title, link: &link, count: None };
-    deliver(&c.app.cl, &tg::peer(c.chat), &r.rich, &v, Some(c.msg.id())).await?;
-    Ok(())
+    answer(c, &r.rich).await
 }

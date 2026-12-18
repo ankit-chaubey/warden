@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod change;
+mod overview;
 mod pages;
 mod panel;
 mod press;
@@ -54,7 +55,7 @@ pub fn render(cfg: &Chat, data: &str, scope: Scope, now: i64) -> Option<View> {
     match (p.next()?, p.next(), p.next()) {
         ("h", None, _) => Some(pages::home(scope)),
         ("h", Some(cat), None) => pages::page(cat, scope),
-        ("s", None, _) if scope.settings() => Some(panel::home()),
+        ("s", None, _) if scope.settings() => Some(overview::home()),
         ("s", Some(name), None) if scope.settings() => panel::page(name, cfg, now),
         _ => None,
     }

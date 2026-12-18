@@ -1,0 +1,19 @@
+FROM alpine:3.20 AS fetch
+RUN apk add --no-cache curl ca-certificates
+ARG REPO=ankit-chaubey/warden
+ARG TAG=latest
+ARG ARCH=x86_64
+WORKDIR /dl
+RUN set -eux; \
+    base="https://github.com/${REPO}/releases"; \
+    if [ "$TAG" = latest ]; then url="$base/latest/download"; else url="$base/download/$TAG"; fi; \
+    curl -fsSL "$url/warden-${ARCH}-unknown-linux-musl.tar.gz" | tar -xz --strip-components=1; \
+    chmod +x warden
+
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates && adduser -D -h /data warden
+COPY --from=fetch /dl/warden /usr/local/bin/warden
+USER warden
+WORKDIR /data
+ENV SESSION_PATH=/tmp/warden.session
+CMD ["warden"]

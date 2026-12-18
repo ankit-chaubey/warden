@@ -13,11 +13,13 @@ use crate::util::args::head;
 pub async fn set(c: &Ctx<'_>, rest: &str) -> Res<()> {
     need(c, Need::Info).await?;
     let rich = read(c, rest, 1).await?;
-    c.app.chats.edit(c.chat, |x| {
-        x.goodbye.rich = Some(rich);
-        x.goodbye.on = true;
-    })
-    .await?;
+    c.app
+        .chats
+        .edit(c.chat, |x| {
+            x.goodbye.rich = Some(rich);
+            x.goodbye.on = true;
+        })
+        .await?;
     c.say("Goodbye message saved and enabled.").await?;
     Ok(())
 }

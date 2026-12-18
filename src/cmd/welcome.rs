@@ -15,11 +15,13 @@ pub async fn set(c: &Ctx<'_>, rest: &str) -> Res<()> {
     need(c, Need::Info).await?;
     let rich = read(c, rest, 1).await?;
     meta::ensure(c.app, c.chat).await;
-    c.app.chats.edit(c.chat, |x| {
-        x.welcome.rich = Some(rich);
-        x.welcome.on = true;
-    })
-    .await?;
+    c.app
+        .chats
+        .edit(c.chat, |x| {
+            x.welcome.rich = Some(rich);
+            x.welcome.on = true;
+        })
+        .await?;
     c.say("Welcome message saved and enabled. Use /welcome to preview.").await?;
     Ok(())
 }

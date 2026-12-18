@@ -6,9 +6,9 @@ use std::sync::Arc;
 use dashmap::DashMap;
 use tokio::sync::Mutex;
 
-use crate::store::Db;
 use crate::error::Res;
 use crate::model::Chat;
+use crate::store::Db;
 
 pub struct Chats {
     map: DashMap<i64, Arc<Chat>>,

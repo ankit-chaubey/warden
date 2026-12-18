@@ -26,9 +26,8 @@ impl Pg {
     }
 
     pub async fn pends_due(&self, now: i64) -> Res<Option<Pending>> {
-        let sql = format!(
-            "DELETE FROM pending WHERE id = (SELECT id FROM pending WHERE due <= $1 ORDER BY due LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING {COLS}"
-        );
+        let sql =
+            format!("DELETE FROM pending WHERE id = (SELECT id FROM pending WHERE due <= $1 ORDER BY due LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING {COLS}");
         Ok(self.conn().await?.query_opt(&sql, &[&now]).await?.as_ref().map(pend))
     }
 

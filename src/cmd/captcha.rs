@@ -14,7 +14,8 @@ pub async fn captcha(c: &Ctx<'_>, rest: &str) -> Res<()> {
     match w.as_slice() {
         [] => {
             let x = &c.cfg.captcha;
-            c.say(format!("Captcha is {}. Mode: {}. Time: {}.", if x.on { "on" } else { "off" }, if x.math { "math" } else { "button" }, dur::fmt(x.secs))).await?;
+            c.say(format!("Captcha is {}. Mode: {}. Time: {}.", if x.on { "on" } else { "off" }, if x.math { "math" } else { "button" }, dur::fmt(x.secs)))
+                .await?;
         }
         ["on"] | ["off"] => {
             let on = w[0] == "on";

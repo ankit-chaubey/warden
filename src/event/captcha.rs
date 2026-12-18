@@ -8,8 +8,8 @@ use ferogram::{InputMessage, tl};
 use super::welcome::greet;
 use crate::app::{App, now};
 use crate::core::{quiz, tg, who};
-use crate::store::Pending;
 use crate::error::Res;
+use crate::store::Pending;
 
 async fn drop_msg(app: &App, chat: i64, id: i32) {
     let peer = tg::peer(chat);

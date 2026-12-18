@@ -122,4 +122,8 @@ async fn history_is_newest_first_and_scoped() {
     let l = db.hist_list(-1, 7, 10).await.unwrap();
     assert_eq!(l.iter().map(|h| h.act.as_str()).collect::<Vec<_>>(), vec!["ban2", "ban1"]);
     assert_eq!(db.hist_list(-1, 7, 1).await.unwrap().len(), 1);
+
+    assert_eq!(db.hist_prune(2).await.unwrap(), 1);
+    assert_eq!(db.hist_list(-1, 7, 10).await.unwrap().len(), 1);
+    assert_eq!(db.hist_prune(100).await.unwrap(), 2);
 }

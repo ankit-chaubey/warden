@@ -36,8 +36,16 @@ impl<'a> Ctx<'a> {
         self.cfg = self.app.chats.get(chat);
     }
 
-    pub async fn exempt(&self) -> bool {
+    pub async fn staff(&self) -> bool {
         self.app.roles.exempt(&self.app.cl, &self.peer, self.uid).await
+    }
+
+    pub async fn exempt(&self) -> bool {
+        self.cfg.approved.contains(&self.uid) || self.staff().await
+    }
+
+    pub fn topic(&self) -> Option<i32> {
+        topic_of(self.msg)
     }
 
     pub async fn wipe(&self) -> Res<()> {
@@ -48,6 +56,14 @@ impl<'a> Ctx<'a> {
 
     pub async fn say(&self, html: impl AsRef<str>) -> Res<IncomingMessage> {
         Ok(self.msg.reply(ferogram::InputMessage::html(html)).await?)
+    }
+}
+
+pub fn topic_of(m: &IncomingMessage) -> Option<i32> {
+    let tl::enums::Message::Message(x) = &m.raw else { return None };
+    match x.reply_to.as_ref()? {
+        tl::enums::MessageReplyHeader::MessageReplyHeader(h) if h.forum_topic => h.reply_to_top_id.or(h.reply_to_msg_id),
+        _ => None,
     }
 }
 

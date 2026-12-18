@@ -39,11 +39,8 @@ pub fn parse(arg: &str) -> Result<Target, &'static str> {
 
 pub fn rank(titles: &[(i64, String)], q: &str) -> Vec<(i64, String)> {
     let q = q.to_lowercase();
-    let mut hits: Vec<(bool, (i64, String))> = titles
-        .iter()
-        .filter(|(_, t)| t.to_lowercase().contains(&q))
-        .map(|(k, t)| (t.to_lowercase() == q, (*k, t.clone())))
-        .collect();
+    let mut hits: Vec<(bool, (i64, String))> =
+        titles.iter().filter(|(_, t)| t.to_lowercase().contains(&q)).map(|(k, t)| (t.to_lowercase() == q, (*k, t.clone()))).collect();
     hits.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.1.cmp(&b.1.1)));
     hits.into_iter().map(|(_, x)| x).take(20).collect()
 }

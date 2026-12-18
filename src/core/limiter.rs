@@ -48,14 +48,7 @@ impl Limiter {
     }
 
     pub fn check_at(&self, uid: i64, now: Instant) -> Verdict {
-        let mut b = self.users.entry(uid).or_insert_with(|| Bucket {
-            tokens: self.cap,
-            at: now,
-            strikes: 0,
-            struck: now,
-            level: 0,
-            until: None,
-        });
+        let mut b = self.users.entry(uid).or_insert_with(|| Bucket { tokens: self.cap, at: now, strikes: 0, struck: now, level: 0, until: None });
         if let Some(u) = b.until {
             if now < u {
                 return Verdict::Drop;
@@ -86,24 +79,12 @@ impl Limiter {
 
     pub fn restore(&self, uid: i64, secs: u64) {
         let now = Instant::now();
-        self.users.insert(
-            uid,
-            Bucket {
-                tokens: 0.0,
-                at: now,
-                strikes: 0,
-                struck: now,
-                level: 1,
-                until: Some(now + Duration::from_secs(secs)),
-            },
-        );
+        self.users.insert(uid, Bucket { tokens: 0.0, at: now, strikes: 0, struck: now, level: 1, until: Some(now + Duration::from_secs(secs)) });
     }
 
     pub fn sweep(&self) {
         let now = Instant::now();
-        self.users.retain(|_, b| {
-            b.until.is_some_and(|u| u > now) || now.saturating_duration_since(b.at) < Duration::from_secs(900)
-        });
+        self.users.retain(|_, b| b.until.is_some_and(|u| u > now) || now.saturating_duration_since(b.at) < Duration::from_secs(900));
     }
 }
 

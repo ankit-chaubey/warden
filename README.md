@@ -41,6 +41,10 @@ A filter matches as a whole word anywhere in a message. Use `*` for partial matc
 - `/disable report id` hides commands from non-admins; `/enable` brings them back.
 - `/zombies` counts deleted accounts, `/zombies clean` removes them. It scans the 2000 most recent members, so very large groups need a few runs.
 - `/settitle` and `/setdescription` change the group info.
+- `/save name text` stores a note (text, media, buttons). Members read it with `/get name` or by sending `#name`. `/setrules` and `/rules` work the same way.
+- `/approve` puts a trusted user on a list that skips locks, links, spam and flood checks.
+- In forum groups, `/tlock` and `/settopicrules` apply to the topic you send them in.
+- History older than `HISTORY_DAYS` (default 180) is deleted once a day. Set it to 0 to keep everything.
 
 ## Things to know
 

@@ -10,7 +10,7 @@ use crate::model::Kind;
 use crate::model::kind::{list, mask};
 use crate::util::args::words;
 
-fn kinds(rest: &str) -> Res<u32> {
+pub(super) fn kinds(rest: &str) -> Res<u32> {
     let mut all = Vec::new();
     for w in words(rest) {
         match Kind::parse(w) {
@@ -53,18 +53,20 @@ pub async fn allow(c: &Ctx<'_>, rest: &str, add: bool) -> Res<()> {
     if hosts.is_empty() {
         return user("Usage: /allow example.com");
     }
-    c.app.chats.edit(c.chat, |x| {
-        for h in hosts {
-            if add {
-                if x.links.allow.len() < 100 && !x.links.allow.contains(&h) {
-                    x.links.allow.push(h);
+    c.app
+        .chats
+        .edit(c.chat, |x| {
+            for h in hosts {
+                if add {
+                    if x.links.allow.len() < 100 && !x.links.allow.contains(&h) {
+                        x.links.allow.push(h);
+                    }
+                } else {
+                    x.links.allow.retain(|a| *a != h);
                 }
-            } else {
-                x.links.allow.retain(|a| *a != h);
             }
-        }
-    })
-    .await?;
+        })
+        .await?;
     c.say("Allowlist updated.").await?;
     Ok(())
 }

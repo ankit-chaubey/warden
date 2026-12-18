@@ -17,6 +17,10 @@ impl Mongo {
         self.history.find(doc! { "chat": chat, "uid": uid }).sort(doc! { "at": -1 }).limit(limit).await?.try_collect().await
     }
 
+    pub async fn history_prune(&self, before: i64) -> mongodb::error::Result<u64> {
+        Ok(self.history.delete_many(doc! { "at": { "$lt": before } }).await?.deleted_count)
+    }
+
     pub async fn due_next(&self) -> mongodb::error::Result<Option<i64>> {
         let p = self.pending.find_one(doc! {}).sort(doc! { "due": 1 }).await?.map(|p| p.due);
         let r = self.repeats.find_one(doc! {}).sort(doc! { "next": 1 }).await?.map(|r| r.next);

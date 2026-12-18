@@ -17,7 +17,14 @@ pub async fn raid(c: &Ctx<'_>, rest: &str) -> Res<()> {
     let msg = match w.as_slice() {
         [] => {
             let live = if r.until > now() { format!(" Active for {} more.", dur::fmt(r.until - now())) } else { String::new() };
-            format!("Raid protection is {}: {} joins in {}s, then {} for {}.{live}", if r.on { "on" } else { "off" }, r.limit, r.secs, r.act.name(), dur::fmt(r.hold))
+            format!(
+                "Raid protection is {}: {} joins in {}s, then {} for {}.{live}",
+                if r.on { "on" } else { "off" },
+                r.limit,
+                r.secs,
+                r.act.name(),
+                dur::fmt(r.hold)
+            )
         }
         ["on"] | ["off"] => {
             let on = w[0] == "on";
@@ -26,11 +33,13 @@ pub async fn raid(c: &Ctx<'_>, rest: &str) -> Res<()> {
         }
         ["limit", n, s] => match (n.parse::<u8>(), s.parse::<u8>()) {
             (Ok(n), Ok(s)) if (2..=50).contains(&n) && (5..=120).contains(&s) => {
-                c.app.chats.edit(c.chat, |x| {
-                    x.raid.limit = n;
-                    x.raid.secs = s;
-                })
-                .await?;
+                c.app
+                    .chats
+                    .edit(c.chat, |x| {
+                        x.raid.limit = n;
+                        x.raid.secs = s;
+                    })
+                    .await?;
                 format!("Trips at {n} joins within {s}s.")
             }
             _ => return user("Limit 2 to 50, seconds 5 to 120."),

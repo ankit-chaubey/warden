@@ -5,9 +5,9 @@ use crate::ctx::Ctx;
 use crate::error::{Res, user};
 use crate::model::Rich;
 use crate::model::media::{Media, src_of};
-use ferogram::update::IncomingMessage;
 use crate::model::rich::Fmt;
 use crate::util::args::head;
+use ferogram::update::IncomingMessage;
 
 pub fn strip_words(s: &str, n: usize) -> &str {
     let mut s = s.trim_start();

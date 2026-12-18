@@ -63,7 +63,7 @@ async fn message(app: &Arc<App>, m: &IncomingMessage) -> Res<()> {
 async fn command(c: &mut Ctx<'_>, dm: bool) -> Res<()> {
     let Some(text) = c.msg.text() else { return Ok(()) };
     let Some(cmd) = args::parse(text, &c.app.name) else { return Ok(()) };
-    if !dm && c.cfg.disabled.contains(&cmd.name) && !c.exempt().await {
+    if !dm && c.cfg.disabled.contains(&cmd.name) && !c.staff().await {
         return Ok(());
     }
     if !c.app.roles.is_sudo(c.uid) {
@@ -97,4 +97,3 @@ async fn command(c: &mut Ctx<'_>, dm: bool) -> Res<()> {
     }
     Ok(())
 }
-

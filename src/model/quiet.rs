@@ -34,11 +34,7 @@ pub struct Quiet {
 impl Win {
     pub fn has(&self, now: i64) -> bool {
         let m = ((now.div_euclid(60) + self.off as i64).rem_euclid(1440)) as u16;
-        if self.from <= self.to {
-            m >= self.from && m < self.to
-        } else {
-            m >= self.from || m < self.to
-        }
+        if self.from <= self.to { m >= self.from && m < self.to } else { m >= self.from || m < self.to }
     }
 }
 

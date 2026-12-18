@@ -12,6 +12,10 @@ impl Pg {
         Ok(())
     }
 
+    pub async fn hist_cut(&self, before: i64) -> Res<u64> {
+        Ok(self.conn().await?.execute("DELETE FROM history WHERE at_ts < $1", &[&before]).await?)
+    }
+
     pub async fn hist_get(&self, chat: i64, uid: i64, limit: i64) -> Res<Vec<Hist>> {
         let sql = "SELECT admin_id, act, reason, secs, at_ts FROM history WHERE chat = $1 AND uid = $2 ORDER BY at_ts DESC LIMIT $3";
         let rows = self.conn().await?.query(sql, &[&chat, &uid, &limit]).await?;

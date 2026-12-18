@@ -15,12 +15,7 @@ impl Mongo {
     pub async fn warn_add(&self, chat: i64, uid: i64, why: &str) -> mongodb::error::Result<i32> {
         let push = doc! { "why": { "$each": [why], "$slice": -10 } };
         let up = doc! { "$inc": { "count": 1 }, "$set": { "chat": chat, "uid": uid }, "$push": push };
-        let w = self
-            .warns
-            .find_one_and_update(doc! { "_id": key(chat, uid) }, up)
-            .upsert(true)
-            .return_document(ReturnDocument::After)
-            .await?;
+        let w = self.warns.find_one_and_update(doc! { "_id": key(chat, uid) }, up).upsert(true).return_document(ReturnDocument::After).await?;
         Ok(w.map_or(1, |w| w.count))
     }
 

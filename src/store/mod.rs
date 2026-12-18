@@ -43,6 +43,7 @@ pub trait Store: Send + Sync {
     async fn link_put(&self, l: &Link) -> Res<()>;
     async fn hist_add(&self, h: &Hist) -> Res<()>;
     async fn hist_list(&self, chat: i64, uid: i64, limit: i64) -> Res<Vec<Hist>>;
+    async fn hist_prune(&self, before: i64) -> Res<u64>;
     async fn next_due(&self) -> Res<Option<i64>>;
 }
 

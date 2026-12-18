@@ -28,15 +28,18 @@ pub async fn disable(c: &Ctx<'_>, rest: &str) -> Res<()> {
     if list.is_empty() {
         return user("Usage: /disable report id staff. These stay on: disable, enable, help, settings.");
     }
-    let total = c.app.chats.edit(c.chat, |x| {
-        for n in list {
-            if x.disabled.len() < MAX && !x.disabled.contains(&n) {
-                x.disabled.push(n);
+    let total = c
+        .app
+        .chats
+        .edit(c.chat, |x| {
+            for n in list {
+                if x.disabled.len() < MAX && !x.disabled.contains(&n) {
+                    x.disabled.push(n);
+                }
             }
-        }
-        x.disabled.len()
-    })
-    .await?;
+            x.disabled.len()
+        })
+        .await?;
     c.say(format!("Disabled for non-admins. {total} commands off.")).await?;
     Ok(())
 }

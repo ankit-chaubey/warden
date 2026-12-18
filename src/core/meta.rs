@@ -36,12 +36,13 @@ pub async fn ensure(app: &App, chat: i64) -> Arc<Chat> {
         return cfg;
     }
     if let Some(m) = fetch(app, chat).await {
-        app.chats.edit(chat, |c| {
-            c.title = m.title;
-            c.user = m.user;
-        })
-        .await
-        .ok();
+        app.chats
+            .edit(chat, |c| {
+                c.title = m.title;
+                c.user = m.user;
+            })
+            .await
+            .ok();
     }
     app.chats.get(chat)
 }

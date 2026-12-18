@@ -47,11 +47,13 @@ pub async fn reload(c: &Ctx<'_>) -> Res<()> {
     c.app.admins.clear(c.chat);
     c.app.roles.clear_chat(c.chat);
     if let Some(m) = meta::fetch(c.app, c.chat).await {
-        c.app.chats.edit(c.chat, |x| {
-            x.title = m.title;
-            x.user = m.user;
-        })
-        .await?;
+        c.app
+            .chats
+            .edit(c.chat, |x| {
+                x.title = m.title;
+                x.user = m.user;
+            })
+            .await?;
     }
     let n = c.app.admins.staff(&c.app.cl, c.chat).await.len();
     c.say(format!("Refreshed. {n} admins found.")).await?;

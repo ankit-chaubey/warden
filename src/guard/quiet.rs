@@ -6,7 +6,7 @@ use crate::ctx::Ctx;
 use crate::error::Res;
 
 pub async fn check(c: &Ctx<'_>) -> Res<bool> {
-    if !c.cfg.quiet.active(now()) || c.exempt().await {
+    if !c.cfg.quiet.active(now()) || c.staff().await {
         return Ok(false);
     }
     c.wipe().await.ok();

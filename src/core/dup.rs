@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::hash::{BuildHasher, Hash, Hasher, RandomState};
+use std::hash::{BuildHasher, RandomState};
 use std::time::{Duration, Instant};
 
 use dashmap::DashMap;
@@ -22,9 +22,7 @@ impl Default for Dup {
 
 impl Dup {
     fn hash(&self, s: &str) -> u64 {
-        let mut h = self.seed.build_hasher();
-        s.trim().to_lowercase().hash(&mut h);
-        h.finish()
+        self.seed.hash_one(s.trim().to_lowercase())
     }
 
     pub fn feed(&self, chat: i64, uid: i64, text: &str) -> u8 {

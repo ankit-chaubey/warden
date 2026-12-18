@@ -28,13 +28,13 @@ pub fn title(app: &App, key: i64) -> String {
 pub fn build(l: &Link, names: &[String], page: usize) -> View {
     let (page, a, b, pages) = slice(l.conns.len(), page);
     if l.conns.is_empty() {
-        return View {
-            text: "<b>Connections</b>\nNone yet. Use /connect with a group id, @username or name.".into(),
-            rows: vec![vec![btn("Home", "m:h")]],
-        };
+        return View { text: "<b>Connections</b>\nNone yet. Use /connect with a group id, @username or name.".into(), rows: vec![vec![btn("Home", "m:h")]] };
     }
     let primary = l.conns.iter().position(|k| *k == l.primary).map_or("none".to_string(), |i| esc(&names[i]));
-    let text = format!("<b>Connections</b> (page {}/{pages})\nPrimary: <b>{primary}</b>\nTap a group to make it primary. Settings you change in this chat apply to the primary group.", page + 1);
+    let text = format!(
+        "<b>Connections</b> (page {}/{pages})\nPrimary: <b>{primary}</b>\nTap a group to make it primary. Settings you change in this chat apply to the primary group.",
+        page + 1
+    );
     let mut rows: Vec<Vec<(String, String)>> = (a..b)
         .map(|i| {
             let mark = if l.conns[i] == l.primary { "✓ " } else { "" };

@@ -1,36 +1,41 @@
 // Copyright (c) 2026 Ankit Chaubey
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-mod ban;
-mod admin;
 mod about;
+mod admin;
 mod anti;
-mod disable;
-mod goodbye;
-mod history;
-mod logchan;
-mod spam;
-mod zombies;
-mod captcha;
+mod approve;
+mod ban;
 mod body;
+mod captcha;
+mod disable;
+mod filters;
 pub mod gate;
+mod goodbye;
+mod grant;
 mod help;
+mod history;
 mod info;
 mod join;
 mod locks;
+mod logchan;
+mod notes;
 mod pin;
 mod port;
 mod purge;
 mod quiet;
 mod raid;
-mod report;
 mod repeat;
+mod report;
+mod rules;
+mod spam;
 mod staff;
 mod sudo;
+mod target;
+mod topics;
 mod warn;
 mod welcome;
-mod filters;
-mod target;
+mod zombies;
 
 use crate::ctx::Ctx;
 use crate::error::Res;
@@ -116,6 +121,21 @@ pub async fn run(c: &Ctx<'_>, name: &str, rest: &str) -> Res<()> {
         "zombies" => zombies::zombies(c, rest).await,
         "settitle" => about::title(c, rest).await,
         "setdescription" => about::description(c, rest).await,
+        "save" => notes::save(c, rest).await,
+        "get" => notes::get(c, rest).await,
+        "notes" => notes::list(c).await,
+        "clear" => notes::clear(c, rest).await,
+        "rules" => rules::show(c).await,
+        "setrules" => rules::set(c, rest).await,
+        "clearrules" => rules::clear(c).await,
+        "settopicrules" => rules::set_topic(c, rest).await,
+        "cleartopicrules" => rules::clear_topic(c).await,
+        "approve" => approve::approve(c, rest).await,
+        "unapprove" => approve::unapprove(c, rest).await,
+        "approved" => approve::list(c).await,
+        "tlock" => topics::lock(c, rest, true).await,
+        "tunlock" => topics::lock(c, rest, false).await,
+        "tlocks" => topics::show(c).await,
         _ => Ok(()),
     }
 }

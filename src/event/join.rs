@@ -22,7 +22,8 @@ pub async fn request(app: &App, j: &JoinRequestUpdate) -> Res<()> {
 
 pub async fn participant(app: &App, p: &ParticipantUpdate) -> Res<()> {
     let chat = tg::key(&tl::enums::Peer::Channel(tl::types::PeerChannel { channel_id: p.chat_id }));
-    let left = |x: &Option<tl::enums::ChannelParticipant>| matches!(x, None | Some(tl::enums::ChannelParticipant::Left(_) | tl::enums::ChannelParticipant::Banned(_)));
+    let left =
+        |x: &Option<tl::enums::ChannelParticipant>| matches!(x, None | Some(tl::enums::ChannelParticipant::Left(_) | tl::enums::ChannelParticipant::Banned(_)));
     if left(&p.new_channel_participant) && !left(&p.prev_channel_participant) {
         return farewell(app, chat, p.user_id).await;
     }

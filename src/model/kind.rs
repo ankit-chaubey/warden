@@ -40,16 +40,7 @@ const NAMES: [(&str, Kind); 16] = [
     ("invite", Kind::Invite),
 ];
 
-const MEDIA: [Kind; 8] = [
-    Kind::Photo,
-    Kind::Video,
-    Kind::Round,
-    Kind::Sticker,
-    Kind::Gif,
-    Kind::Voice,
-    Kind::Audio,
-    Kind::File,
-];
+const MEDIA: [Kind; 8] = [Kind::Photo, Kind::Video, Kind::Round, Kind::Sticker, Kind::Gif, Kind::Voice, Kind::Audio, Kind::File];
 
 impl Kind {
     pub fn bit(self) -> u32 {

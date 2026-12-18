@@ -77,9 +77,7 @@ impl Rich {
 
     pub fn valid(&self) -> bool {
         let cap = if self.media.is_some() { MAX_CAPTION } else { MAX_TEXT };
-        (!self.text.is_empty() || self.media.is_some())
-            && self.text.chars().count() <= cap
-            && self.rows.iter().map(Vec::len).sum::<usize>() <= MAX_BTNS
+        (!self.text.is_empty() || self.media.is_some()) && self.text.chars().count() <= cap && self.rows.iter().map(Vec::len).sum::<usize>() <= MAX_BTNS
     }
 }
 

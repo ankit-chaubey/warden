@@ -36,11 +36,13 @@ pub async fn add(c: &Ctx<'_>, rest: &str) -> Res<()> {
     if full {
         return user("Too many filters.");
     }
-    c.app.chats.edit(c.chat, |x| {
-        x.replies.retain(|r| r.key != key);
-        x.replies.push(Reply { key: key.clone(), rich });
-    })
-    .await?;
+    c.app
+        .chats
+        .edit(c.chat, |x| {
+            x.replies.retain(|r| r.key != key);
+            x.replies.push(Reply { key: key.clone(), rich });
+        })
+        .await?;
     c.say(format!("Filter <code>{}</code> saved.", esc(&key))).await?;
     Ok(())
 }
@@ -48,12 +50,15 @@ pub async fn add(c: &Ctx<'_>, rest: &str) -> Res<()> {
 pub async fn stop(c: &Ctx<'_>, rest: &str) -> Res<()> {
     need(c, Need::Del).await?;
     let key = split_key(rest).0;
-    let hit = c.app.chats.edit(c.chat, |x| {
-        let n = x.replies.len();
-        x.replies.retain(|r| r.key != key);
-        n != x.replies.len()
-    })
-    .await?;
+    let hit = c
+        .app
+        .chats
+        .edit(c.chat, |x| {
+            let n = x.replies.len();
+            x.replies.retain(|r| r.key != key);
+            n != x.replies.len()
+        })
+        .await?;
     c.say(if hit { "Filter removed." } else { "No such filter." }).await?;
     Ok(())
 }
@@ -71,15 +76,18 @@ pub async fn black(c: &Ctx<'_>, rest: &str) -> Res<()> {
     if new.is_empty() {
         return user("Usage: /blacklist word other*word *part*");
     }
-    let total = c.app.chats.edit(c.chat, |x| {
-        for w in new {
-            if x.words.len() < MAX_WORDS && !x.words.contains(&w) {
-                x.words.push(w);
+    let total = c
+        .app
+        .chats
+        .edit(c.chat, |x| {
+            for w in new {
+                if x.words.len() < MAX_WORDS && !x.words.contains(&w) {
+                    x.words.push(w);
+                }
             }
-        }
-        x.words.len()
-    })
-    .await?;
+            x.words.len()
+        })
+        .await?;
     c.say(format!("Blacklist has {total} entries.")).await?;
     Ok(())
 }

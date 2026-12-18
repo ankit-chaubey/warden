@@ -49,10 +49,7 @@ pub async fn apply(app: &App, chat: i64, lock: bool, mask: u32) -> Res<u32> {
     };
     let flipped = flip(&mut r, lock, mask);
     let input = app.cl.resolve_to_input_peer(&peer).await?;
-    let req = tl::functions::messages::EditChatDefaultBannedRights {
-        peer: input,
-        banned_rights: tl::enums::ChatBannedRights::ChatBannedRights(r),
-    };
+    let req = tl::functions::messages::EditChatDefaultBannedRights { peer: input, banned_rights: tl::enums::ChatBannedRights::ChatBannedRights(r) };
     app.cl.invoke(&req).await?;
     Ok(if lock { flipped } else { 0 })
 }

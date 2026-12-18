@@ -3,8 +3,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::chat::{Chat, Flood, Links, Reply, Welcome};
+use super::chat::{Chat, Flood, Links, Reply, Topic, Welcome};
 use super::quiet::{Mode, Win};
+use super::rich::Rich;
 use super::safety::{Captcha, Raid, Spam, WarnCfg};
 
 const VERSION: u8 = 1;
@@ -37,6 +38,12 @@ pub struct Portable {
     pub disabled: Vec<String>,
     #[serde(default)]
     pub spam: Spam,
+    #[serde(default)]
+    pub notes: Vec<Reply>,
+    #[serde(default)]
+    pub rules: Option<Rich>,
+    #[serde(default)]
+    pub topics: Vec<Topic>,
 }
 
 impl Chat {
@@ -58,6 +65,9 @@ impl Chat {
             goodbye: self.goodbye.clone(),
             disabled: self.disabled.clone(),
             spam: self.spam.clone(),
+            notes: self.notes.clone(),
+            rules: self.rules.clone(),
+            topics: self.topics.clone(),
         }
     }
 
@@ -89,6 +99,16 @@ impl Chat {
         if p.disabled.len() > 50 || p.spam.emoji > 50 || p.spam.mentions > 30 || p.spam.secs < 0 || p.goodbye.rich.as_ref().is_some_and(|r| !r.valid()) {
             return Err("export has invalid spam, goodbye or disabled values");
         }
+        let bad_note = |r: &Reply| r.key.is_empty() || r.key.len() > MAX_KEY || !r.rich.valid();
+        if p.notes.len() > MAX_REPLIES || p.notes.iter().any(bad_note) || p.rules.as_ref().is_some_and(|r| !r.valid()) {
+            return Err("export has invalid notes or rules");
+        }
+        if p.topics.len() > super::chat::MAX_TOPICS || p.topics.iter().any(|t| t.locks >> 16 != 0 || t.rules.as_ref().is_some_and(|r| !r.valid())) {
+            return Err("export has invalid topics");
+        }
+        self.notes = p.notes;
+        self.rules = p.rules;
+        self.topics = p.topics;
         self.goodbye = p.goodbye;
         self.disabled = p.disabled;
         self.spam = p.spam;
@@ -117,10 +137,7 @@ mod tests {
         let mut c = Chat::named(9);
         c.locks = 0b101;
         c.words = vec!["spam".into()];
-        c.replies.push(Reply {
-            key: "hi".into(),
-            rich: Rich { fmt: Fmt::Html, text: "hello".into(), ..Default::default() },
-        });
+        c.replies.push(Reply { key: "hi".into(), rich: Rich { fmt: Fmt::Html, text: "hello".into(), ..Default::default() } });
         c
     }
 

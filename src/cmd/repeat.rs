@@ -6,8 +6,8 @@ use super::gate::need;
 use crate::app::now;
 use crate::core::roles::Need;
 use crate::ctx::Ctx;
-use crate::store::Repeat;
 use crate::error::{Res, user};
+use crate::store::Repeat;
 use crate::util::args::head;
 use crate::util::dur;
 use crate::util::text::{cut, esc};
@@ -47,7 +47,14 @@ pub async fn list(c: &Ctx<'_>) -> Res<()> {
     }
     let lines: Vec<String> = all
         .iter()
-        .map(|r| format!("<code>{}</code> every {} : {}", short(&r.id), dur::fmt(r.every), if r.rich.text.is_empty() { "[media]".into() } else { esc(&cut(&r.rich.text, 40)) }))
+        .map(|r| {
+            format!(
+                "<code>{}</code> every {} : {}",
+                short(&r.id),
+                dur::fmt(r.every),
+                if r.rich.text.is_empty() { "[media]".into() } else { esc(&cut(&r.rich.text, 40)) }
+            )
+        })
         .collect();
     c.say(lines.join("\n")).await?;
     Ok(())

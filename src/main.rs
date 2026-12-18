@@ -16,8 +16,8 @@ mod menu;
 mod model;
 mod rich;
 mod router;
-mod store;
 mod sched;
+mod store;
 mod util;
 
 use std::sync::Arc;
@@ -128,4 +128,3 @@ async fn async_main() -> anyhow::Result<()> {
 fn main() -> anyhow::Result<()> {
     tokio::runtime::Builder::new_multi_thread().enable_all().thread_stack_size(16 * 1024 * 1024).build()?.block_on(async_main())
 }
-
